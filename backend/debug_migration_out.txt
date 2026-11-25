@@ -1,0 +1,14 @@
+INFO faiss.loader: Loading faiss with AVX2 support.
+INFO faiss.loader: Successfully loaded faiss with AVX2 support.
+job_id: 11b1fdfc-87db-4699-a982-dc0309931a9c
+ERROR services.migration_orchestrator: [Orchestrator] Job 11b1fdfc-87db-4699-a982-dc0309931a9c failed: Either zip_path or git_url must be provided
+Traceback (most recent call last):
+  File "d:\Java Project Migration Platform\backend\services\migration_orchestrator.py", line 71, in run_migration
+    project_path = self._prepare_project(zip_path, git_url, workspace, single_file_path)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\Java Project Migration Platform\backend\services\migration_orchestrator.py", line 195, in _prepare_project
+    raise ValueError("Either zip_path or git_url must be provided")
+ValueError: Either zip_path or git_url must be provided
+STATUS: MigrationStatus.FAILED
+ERROR: Either zip_path or git_url must be provided
+REPORT: NONE

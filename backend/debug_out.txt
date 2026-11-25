@@ -1,0 +1,6 @@
+job created: d9e3a17e-4eaa-4918-b273-e032afd196a3
+[OpenRewrite] Maven not found in PATH, skipping OpenRewrite
+[Orchestrator] Max retries reached
+STATUS: MigrationStatus.COMPLETED
+STEP: Migration complete
+ERROR: None

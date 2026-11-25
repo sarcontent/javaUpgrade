@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<title>Migration Report — Java {{ report.source_version }} → {{ report.target_version }}</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #0f1117; color: #e2e8f0; font-size: 13px; line-height: 1.6; }
+  .page { max-width: 960px; margin: 0 auto; padding: 40px 32px; }
+
+  /* Header */
+  .header { border-bottom: 2px solid #f97316; padding-bottom: 24px; margin-bottom: 32px; }
+  .header h1 { font-size: 26px; font-weight: 700; color: #fff; }
+  .header .sub { color: #94a3b8; font-size: 13px; margin-top: 6px; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .badge-success { background: #14532d; color: #4ade80; }
+  .badge-fail    { background: #450a0a; color: #f87171; }
+  .badge-skip    { background: #1e293b; color: #94a3b8; }
+
+  /* KPI grid */
+  .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 32px; }
+  .kpi-card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 18px; }
+  .kpi-card .label { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: #64748b; margin-bottom: 8px; }
+  .kpi-card .value { font-size: 28px; font-weight: 700; color: #f97316; }
+  .kpi-card .value.green { color: #4ade80; }
+  .kpi-card .value.purple { color: #c084fc; }
+  .kpi-card .value.white { color: #fff; }
+
+  /* Section */
+  .section { margin-bottom: 36px; }
+  .section-title { font-size: 14px; font-weight: 700; color: #fff; border-left: 3px solid #f97316; padding-left: 10px; margin-bottom: 16px; }
+
+  /* Summary box */
+  .summary-box { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 20px; color: #cbd5e1; white-space: pre-wrap; line-height: 1.8; }
+
+  /* Change entry */
+  .change-entry { background: #1e293b; border: 1px solid #334155; border-radius: 10px; margin-bottom: 12px; overflow: hidden; }
+  .change-header { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: #0f172a; border-bottom: 1px solid #334155; flex-wrap: wrap; }
+  .change-header .filename { font-family: monospace; font-size: 12px; color: #94a3b8; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .change-body { padding: 14px; }
+  .change-body .reason { color: #94a3b8; margin-bottom: 10px; font-size: 12px; }
+  .change-body .impact { color: #7dd3fc; margin-bottom: 12px; font-size: 12px; }
+  .diff-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .diff-box { border-radius: 8px; overflow: hidden; }
+  .diff-label { padding: 4px 10px; font-size: 10px; font-weight: 600; text-transform: uppercase; }
+  .diff-label.before { background: #450a0a; color: #fca5a5; }
+  .diff-label.after  { background: #14532d; color: #86efac; }
+  .diff-code { padding: 10px; font-family: monospace; font-size: 11px; white-space: pre-wrap; word-break: break-word; overflow-x: auto; }
+  .diff-code.before { background: #1c0a0a; color: #fca5a5; }
+  .diff-code.after  { background: #0a1c0a; color: #86efac; }
+  .change-meta { margin-top: 10px; font-size: 10px; color: #475569; }
+
+  /* Risk badges */
+  .risk-LOW      { background: #14532d; color: #4ade80; }
+  .risk-MEDIUM   { background: #713f12; color: #fbbf24; }
+  .risk-HIGH     { background: #7c2d12; color: #fb923c; }
+  .risk-CRITICAL { background: #450a0a; color: #f87171; }
+
+  /* Type badges */
+  .type-badge { background: #1e3a5f; color: #7dd3fc; }
+
+  /* Risk summary table */
+  .risk-table { width: 100%; border-collapse: collapse; }
+  .risk-table th, .risk-table td { padding: 8px 12px; text-align: left; border-bottom: 1px solid #1e293b; font-size: 12px; }
+  .risk-table th { color: #64748b; font-weight: 600; text-transform: uppercase; font-size: 10px; letter-spacing: .06em; }
+  .risk-table tr:last-child td { border-bottom: none; }
+
+  /* Errors */
+  .error-box { background: #450a0a; border: 1px solid #7f1d1d; border-radius: 8px; padding: 10px 14px; color: #fca5a5; font-size: 12px; margin-bottom: 8px; }
+
+  /* Footer */
+  .footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid #1e293b; text-align: center; color: #334155; font-size: 11px; }
+
+  /* Page break for PDF */
+  .page-break { page-break-before: always; }
+
+  @media print {
+    body { background: #fff; color: #111; }
+    .change-entry, .kpi-card, .summary-box { border-color: #ccc; background: #f9f9f9; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Header -->
+  <div class="header">
+    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+      <div>
+        <h1>☕ Java Migration Report</h1>
+        <div class="sub">
+          Java {{ report.source_version }} → Java {{ report.target_version }}
+          &nbsp;·&nbsp; Job: {{ report.job_id[:8] }}
+          &nbsp;·&nbsp; {{ report.started_at }}
+        </div>
+      </div>
+      <span class="badge {% if report.build_status == 'SUCCESS' %}badge-success{% elif report.build_status == 'SKIPPED' %}badge-skip{% else %}badge-fail{% endif %}">
+        Build {{ report.build_status }}
+      </span>
+    </div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="label">Files Scanned</div>
+      <div class="value white">{{ report.files_scanned }}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="label">Files Modified</div>
+      <div class="value">{{ report.files_modified }}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="label">Total Changes</div>
+      <div class="value">{{ report.change_log | length }}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="label">Dependencies Updated</div>
+      <div class="value purple">{{ report.dependencies_updated }}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="label">Build Attempts</div>
+      <div class="value white">{{ report.build_attempts }}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="label">Test Status</div>
+      <div class="value {% if report.test_status == 'PASSED' %}green{% else %}white{% endif %}">{{ report.test_status }}</div>
+    </div>
+  </div>
+
+  <!-- AI Summary -->
+  <div class="section">
+    <div class="section-title">🧠 AI Migration Summary</div>
+    <div class="summary-box">{{ report.migration_summary or 'No summary available.' }}</div>
+  </div>
+
+  <!-- Risk Breakdown -->
+  {% set risk_counts = {'LOW': 0, 'MEDIUM': 0, 'HIGH': 0, 'CRITICAL': 0} %}
+  {% for c in report.change_log %}
+    {% set rl = c.risk_level.value if c.risk_level is not string else c.risk_level %}
+    {% if rl in risk_counts %}
+      {% set _ = risk_counts.update({rl: risk_counts[rl] + 1}) %}
+    {% endif %}
+  {% endfor %}
+  <div class="section">
+    <div class="section-title">⚠️ Risk Summary</div>
+    <table class="risk-table">
+      <thead><tr><th>Risk Level</th><th>Count</th><th>% of Changes</th></tr></thead>
+      <tbody>
+        {% for level in ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'] %}
+        <tr>
+          <td><span class="badge risk-{{ level }}">{{ level }}</span></td>
+          <td>{{ risk_counts[level] }}</td>
+          <td>{% if report.change_log | length > 0 %}{{ "%.1f" | format(risk_counts[level] / (report.change_log | length) * 100) }}%{% else %}0%{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Errors -->
+  {% if report.errors %}
+  <div class="section">
+    <div class="section-title">❌ Errors Encountered</div>
+    {% for e in report.errors %}
+    <div class="error-box">{{ e }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- Detailed Changelog -->
+  <div class="section page-break">
+    <div class="section-title">📝 Detailed Change Log ({{ report.change_log | length }} changes)</div>
+
+    {% for c in report.change_log %}
+    <div class="change-entry">
+      <div class="change-header">
+        <span class="badge type-badge">{{ c.change_type }}</span>
+        <span class="filename">{{ c.file_name }}</span>
+        {% set rl = c.risk_level.value if c.risk_level is not string else c.risk_level %}
+        <span class="badge risk-{{ rl }}">{{ rl }}</span>
+      </div>
+      <div class="change-body">
+        <div class="reason"><strong>Reason:</strong> {{ c.reason }}</div>
+        {% if c.impact %}<div class="impact"><strong>Impact:</strong> {{ c.impact }}</div>{% endif %}
+        <div class="diff-grid">
+          <div class="diff-box">
+            <div class="diff-label before">− Before</div>
+            <div class="diff-code before">{{ c.before_value }}</div>
+          </div>
+          <div class="diff-box">
+            <div class="diff-label after">+ After</div>
+            <div class="diff-code after">{{ c.after_value }}</div>
+          </div>
+        </div>
+        <div class="change-meta">{{ c.timestamp }}</div>
+      </div>
+    </div>
+    {% else %}
+    <p style="color:#475569;">No changes recorded.</p>
+    {% endfor %}
+  </div>
+
+  <div class="footer">
+    Generated by Java Migration Agent &nbsp;·&nbsp; {{ generated_at }}
+  </div>
+</div>
+</body>
+</html>
